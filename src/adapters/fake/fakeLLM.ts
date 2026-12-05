@@ -19,7 +19,13 @@ export type FakeResponder = (request: LLMRequest) => string;
 function extractiveAnswer(request: LLMRequest): string {
   const match = /<document id="([^"]+)"[^>]*>\n([\s\S]*?)\n<\/document>/.exec(request.user);
   if (!match) return 'Not found in the documents.';
-  const sentence = (match[2] ?? '').split(/(?<=[.!?])\s/)[0] ?? '';
+  // The prompt escapes text (`&gt;` for `>`); undo that so the demo answer reads naturally.
+  const text = (match[2] ?? '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&');
+  const sentence = text.split(/(?<=[.!?])\s/)[0] ?? '';
   return `${sentence.slice(0, 300)} [${match[1]}]`;
 }
 

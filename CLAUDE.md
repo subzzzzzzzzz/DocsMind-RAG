@@ -45,7 +45,8 @@ src/services    Ingest, Retrieval, Ask, Budget                        [Phase 2-5
 src/http        Express app, routes, middleware
 eval/           dataset + runner                                      [Phase 6]
 test/           unit + HTTP tests
-docs/           design note, Claude Code usage, demo script           [Phase 8]
+docs/           design-note.md, claude-code-usage.md, demo-script.md, demo/ (request files)
+test-real/      live tests against the real services (npm run test:real)
 ```
 
 ## Phase status
@@ -58,7 +59,7 @@ docs/           design note, Claude Code usage, demo script           [Phase 8]
 - [x] Phase 5: Per-tenant budgets and HTTP hardening
 - [x] Phase 6: Evaluation
 - [x] Phase 7: Real adapters (Voyage, Astra, Anthropic)
-- [ ] Phase 8: Docs, design note, demo prep
+- [x] Phase 8: Docs, design note, demo prep
 
 ## Decisions
 
@@ -147,6 +148,15 @@ docs/           design note, Claude Code usage, demo script           [Phase 8]
 - Voyage account note: without a payment method Voyage limits an account to 3 requests per minute and 10K tokens per minute (HTTP 429 with an explanatory message); free tokens still apply after adding a payment method. Live tests use patient retries (`patientVoyageOptions`). For a smooth demo, add a payment method in the Voyage dashboard.
 - Security notes: `.env` is gitignored; keys never appear in logs, labels or error messages (tested for Voyage).
 
+## Phase 8 summary (what exists)
+
+- `README.md` finalised: status, architecture diagram, problem-statement coverage table, quick start, scripts, configuration (offline vs real services), endpoints, errors/limits/logging, how ingestion/retrieval/answering work, evaluation and measured results, project layout, known limitations.
+- `docs/design-note.md`: decisions and trade-offs, prompt-injection layers, scaling plan to millions of chunks (persisted keyword index first, per-tenant collections for huge tenants, ingestion queue, Redis budgets, token auth), per-tenant cost model (formula with variables, no invented prices), drift detection, limitations, next steps.
+- `docs/demo-script.md`: pre-demo checklist (including the Voyage payment-method warning), a 5-minute flow mapped to the acceptance checks using the request files in `docs/demo/`, optional extras, and a "what if...?" cheat sheet. On Windows PowerShell use `curl.exe`.
+- `docs/claude-code-usage.md`: what was delegated and what was corrected (with how each was caught), written for the panel; the owner must add personal review notes where marked.
+- Small change: `FakeLLM`'s default answer unescapes `&gt;`/`&lt;`/`&amp;`/`&quot;` so the offline demo reads naturally (test added; 224 tests).
+- Verification: clean-checkout run (`git clone` then `npm ci && npm test && npm run lint && npm run typecheck && npm run build`) is recorded in the final hand-off message.
+
 ## Next
 
-Phase 8: finish `README.md` (architecture diagram, setup, env table incl. real services, every endpoint, requirement traceability, limitations), `docs/design-note.md` (about one page: decisions and trade-offs, scaling to millions of chunks, per-tenant cost model, drift detection, next steps), `docs/claude-code-usage.md`, `docs/demo-script.md` (5-minute flow mapped to the acceptance checks plus a "what if...?" cheat sheet), then a clean-checkout run of `npm ci && npm test && npm run lint && npm run typecheck && npm run build`.
+Nothing planned. Possible follow-ups are listed under "What I would do next" in `docs/design-note.md`.

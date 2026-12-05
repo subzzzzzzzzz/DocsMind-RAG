@@ -17,3 +17,24 @@ describe('FakeLLM', () => {
     expect(response.outputTokens).toBeGreaterThan(0);
   });
 });
+
+describe('FakeLLM default answer', () => {
+  it('quotes the first document, unescapes it, and cites its id', async () => {
+    const user = [
+      '<document id="abc123" source="a.md" section="A &gt; B">',
+      'Use A &gt; B &amp; go. Second sentence.',
+      '</document>',
+      '',
+      '<question>',
+      'q',
+      '</question>',
+    ].join('\n');
+    const response = await new FakeLLM().generate({ system: 's', user });
+    expect(response.text).toBe('Use A > B & go. [abc123]');
+  });
+
+  it('is the refusal sentence when the prompt has no documents', async () => {
+    const response = await new FakeLLM().generate({ system: 's', user: '<question>q</question>' });
+    expect(response.text).toBe('Not found in the documents.');
+  });
+});

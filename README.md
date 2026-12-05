@@ -2,7 +2,50 @@
 
 Multi-tenant RAG service: customers upload documentation, ask questions, and get answers with citations. One tenant's data is never visible to another.
 
-> Status: **Phase 7 (real Voyage, Astra and Anthropic adapters) complete.** This README grows with each phase and is finalised in Phase 8.
+> Status: all phases complete. Hackathon Problem 6 (DocsMind). **224 tests pass offline**; live tests, evaluation and a real-server run were also executed against Astra DB, Voyage AI and Anthropic.
+
+**Read next:** [design note](docs/design-note.md) · [demo script and "what if...?" cheat sheet](docs/demo-script.md) · [how Claude Code was used](docs/claude-code-usage.md) · [CLAUDE.md](CLAUDE.md) (build log and decisions)
+
+## Architecture
+
+```
+                      POST /tenants/:tenantId/documents          POST /tenants/:tenantId/ask
+                                   |                                         |
+              request id + logging -> JSON body -> tenant gate (id check, per-tenant request limit)
+                                   |                                         |
+                            IngestService                               AskService
+                     chunk by headings (+overlap)              RetrievalService (hybrid)
+                     id = hash(source, section, text)            |- vector search  -> VectorStore
+                     embed ONLY new chunks                       |- BM25 keyword   -> listChunks(tenant)
+                     write new, then delete stale                |- reciprocal rank fusion
+                                   |                           evidence >= MIN_VECTOR_SCORE ?
+                                   |                              no  -> "Not found" (no model call)
+                                   |                              yes -> token budget check -> LLMClient
+                                   |                           keep only citations we actually sent
+                                   |                                         |
+              +--------------------+-----------------------------------------+------------------+
+              |  ports (interfaces):   Embedder      VectorStore (tenantId first)      LLMClient |
+              |  real adapters:        Voyage        Astra DB                          Anthropic |
+              |  offline fakes:        FakeEmbedder  InMemoryVectorStore               FakeLLM   |
+              +-----------------------------------------------------------------------------------+
+```
+
+## Problem statement coverage
+
+| Requirement                                                                                                       | Where                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Ingest markdown/text per tenant; chunk by headings with overlap; metadata (tenant, source, section, content hash) | `src/domain/chunker.ts`, `src/services/ingestService.ts`                                                |
+| Embeddings behind an interface; offline fake plus a real provider                                                 | `src/ports/embedder.ts`, `src/adapters/fake/`, `src/adapters/voyage/`                                   |
+| Hybrid retrieval: vector + BM25, merged with reciprocal rank fusion                                               | `src/domain/bm25.ts`, `src/domain/rrf.ts`, `src/services/retrievalService.ts`                           |
+| `/ask` with citations, or "not found in the documents" when evidence is weak                                      | `src/services/askService.ts`, `src/http/askRoute.ts`                                                    |
+| Tenant isolation enforced in the retrieval filter, not the prompt                                                 | `src/ports/vectorStore.ts`, both stores, `test/retrievalService.test.ts`                                |
+| Incremental indexing: unchanged documents are not re-embedded                                                     | `IngestService`; test "makes ZERO embedding calls"                                                      |
+| Retrieved text is untrusted (injection must not work)                                                             | `src/services/askPrompt.ts`; `test/askService.test.ts`; live test in `test-real/anthropic.live.test.ts` |
+| Per-tenant request and token budgets                                                                              | `src/services/budgetService.ts`, `src/http/tenantGate.ts`                                               |
+| Eval: 25+ questions (incl. unanswerable), recall@k and MRR for vector / keyword / hybrid, groundedness            | `eval/`, `src/domain/groundedness.ts`; 36 questions                                                     |
+| Acceptance: crafted cross-tenant query, zero embed calls on re-ingest, refusal not invention                      | tests above, plus the live server run                                                                   |
+| Lead deliverable: design note (scaling, cost per tenant, drift detection)                                         | [docs/design-note.md](docs/design-note.md)                                                              |
+| Panel question "is hybrid really better, or noise?"                                                               | bootstrap interval in the evaluation; see Results below                                                 |
 
 ## Quick start
 
@@ -51,7 +94,7 @@ Other settings: `PORT`, `LOG_LEVEL`, `CHUNK_MAX_CHARS`, `CHUNK_OVERLAP_CHARS`, `
 - `npm test` runs offline (no keys, no network): unit tests, HTTP tests, the vector-store contract against the in-memory store, and mocked Voyage/Anthropic adapters.
 - `npm run test:real` runs live tests against the real services using `.env`: Voyage embeddings, Claude answers including a prompt-injection check, the same vector-store contract against a throw-away Astra collection (dropped afterwards), and an end-to-end run. They are skipped automatically when keys are missing.
 
-## Endpoints (so far)
+## Endpoints
 
 - `GET /health` -> `{"status":"ok"}`
 - `POST /tenants/:tenantId/documents` — add or update a document for a tenant.
@@ -152,4 +195,25 @@ Offline runs use the fake embedder, which only matches shared words. Its vector 
 
 ## Project layout
 
-See `CLAUDE.md`. Detailed architecture, endpoint reference, eval instructions and design trade-offs are added in later phases.
+```
+src/config/      environment validation (zod), logger (pino)
+src/domain/      pure logic: chunker, bm25, rrf, groundedness, tokenizer, hashing, types
+src/ports/       Embedder, VectorStore, LLMClient interfaces
+src/adapters/    fake/ (offline), voyage/, astra/, anthropic/, factory.ts
+src/services/    IngestService, RetrievalService, AskService, BudgetService, prompt builder
+src/http/        Express app, routes, tenant gate, error handler, request context
+eval/            corpus, questions, metrics, bootstrap, runner (npm run eval)
+test/            offline unit and HTTP tests (npm test)
+test-real/       live tests against the real services (npm run test:real)
+docs/            design note, demo script, Claude Code usage, demo request files
+```
+
+## Known limitations
+
+- The tenant comes from the URL path; there is no authentication (outside the problem statement).
+- Budgets are in memory and per process; the request limit is a fixed one-minute window.
+- The keyword search scores all of a tenant's chunks per query: fine for thousands of chunks, replaced by a persisted index at scale (see the design note).
+- Groundedness is a word-overlap check, not a proof of meaning.
+- No delete-document endpoint; a provider outage returns a generic `500`.
+- The evaluation set is small (36 questions on synthetic documents), so it cannot show small differences.
+- Voyage accounts without a payment method are limited to 3 requests per minute.

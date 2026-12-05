@@ -2,7 +2,7 @@
 
 Multi-tenant RAG service: customers upload documentation, ask questions, and get answers with citations. One tenant's data is never visible to another.
 
-> Status: **Phase 2 (ingestion and incremental indexing) complete.** This README grows with each phase and is finalised in Phase 8.
+> Status: **Phase 3 (hybrid retrieval and tenant isolation) complete.** This README grows with each phase and is finalised in Phase 8.
 
 ## Quick start
 
@@ -47,6 +47,16 @@ Sending the same document again returns `"chunksAdded":0` and makes no embedding
 1. The document is split at markdown headings; each section remembers its heading path (e.g. `Setup > Install`). Long sections are cut into overlapping windows (`CHUNK_MAX_CHARS`, `CHUNK_OVERLAP_CHARS`).
 2. Each chunk gets an id derived from its content, so unchanged text keeps the same id.
 3. Only chunks with new ids are embedded and stored; chunks that disappeared are deleted.
+
+### How retrieval works
+
+A question is answered from three kinds of search, all limited to the caller's tenant:
+
+- **Vector search** compares the question's embedding with chunk embeddings (cosine similarity). Good at meaning.
+- **Keyword search (BM25)** scores chunks by the question's words: rare words and repeated words count more, long chunks count less. Good at exact terms such as names and error codes.
+- **Hybrid** takes the top results of both and merges them with **reciprocal rank fusion**: a chunk earns `1/(60+rank)` points from each list it appears in. Only ranks are used, so the two different score scales never need to be compared.
+
+**Tenant isolation** is enforced in the data access itself: every store method takes the tenant id and applies it inside the query, and the keyword index is built only from that tenant's chunks. The question text is never used as a filter, so a crafted question (another tenant's id, injection strings, a copy of its documents) cannot reach other tenants' data. Tests run such questions and fail if any foreign chunk appears.
 
 ## Project layout
 

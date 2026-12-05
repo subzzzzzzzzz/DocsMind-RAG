@@ -51,7 +51,7 @@ docs/           design note, Claude Code usage, demo script           [Phase 8]
 - [x] Phase 0: Scaffold (config, logger, `/health`, tooling, docs skeleton)
 - [x] Phase 1: Domain types and ports (+ fakes)
 - [x] Phase 2: Ingestion and incremental indexing
-- [ ] Phase 3: Hybrid retrieval and tenant isolation
+- [x] Phase 3: Hybrid retrieval and tenant isolation
 - [ ] Phase 4: Ask endpoint, citations, refusal, injection defence
 - [ ] Phase 5: Per-tenant budgets and HTTP hardening
 - [ ] Phase 6: Evaluation
@@ -85,6 +85,16 @@ docs/           design note, Claude Code usage, demo script           [Phase 8]
 - There is no document-level hash table: chunk-level ids are enough to prove "unchanged document => zero embed calls".
 - Not done on purpose: central error middleware and request logging (Phase 5), delete-document endpoint (not in the problem statement), embedder batching limits (Voyage adapter, Phase 7).
 
+## Phase 3 summary (what exists)
+
+- `src/domain/bm25.ts` `bm25Rank(chunks, query, topK)`: BM25 (k1=1.2, b=0.75). Statistics come only from the chunks passed in, and callers pass one tenant's chunks. Returns only chunks sharing a query word; ties broken by chunk id.
+- `src/domain/rrf.ts` `reciprocalRankFusion(rankings, k=60)`: merges ranked id lists using ranks only (so cosine and BM25 scales never get compared).
+- `src/services/retrievalService.ts` `RetrievalService`: `searchVector`, `searchKeyword`, `searchHybrid` (each leg fetches `max(topK, 20)` candidates, then RRF). `HybridHit` carries the fused `score` plus raw `vectorScore` / `keywordScore`. Phase 4 uses the raw scores for the "evidence is weak" threshold, because RRF scores only order results.
+- Isolation: vector leg uses `store.search(tenantId, ...)`, keyword leg uses `store.listChunks(tenantId)`. The query text is never used as a filter. Empty query returns `[]`; `topK` must be a positive integer.
+- Tests: BM25 and RRF unit tests; isolation tests run 10 crafted queries (secret words, the whole secret document, tenant ids, JSON/SQL/Mongo-style injection strings, `*`) through all three modes; keyword statistics are proven per tenant. Mutation-checked: deliberately making the in-memory `search` read all tenants made 11 tests fail, then restored.
+- BM25 is computed per query over the tenant's chunks (simple and explainable). The scaling trade-off belongs in the design note (Phase 8).
+- No HTTP endpoint yet: retrieval is exposed through `/ask` in Phase 4, where the HTTP-level cross-tenant check is added.
+
 ## Next
 
-Phase 3: BM25 keyword search (per tenant), reciprocal rank fusion, `RetrievalService` (hybrid), and tenant-isolation tests with crafted queries.
+Phase 4: `AskService` + `POST /ask`: evidence threshold and refusal ("not found in the documents"), prompt with chunks as delimited untrusted data, citations, injection tests. Decide the tenant source for `/ask` (URL path recommended for consistency with ingestion).

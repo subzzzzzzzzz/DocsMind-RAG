@@ -35,9 +35,13 @@ export interface EmbeddedChunk {
   readonly vector: readonly number[];
 }
 
-/** One result of a similarity search. */
+/** One search result from either the vector search or the keyword search. */
 export interface SearchHit {
   readonly chunk: Chunk;
-  /** Cosine similarity in [-1, 1]; higher means more similar. */
+  /**
+   * Relevance score; higher is better. The scale depends on the search that
+   * produced it (cosine similarity in [-1, 1] for vector search, BM25 for keyword
+   * search), so scores from different searches must not be compared directly.
+   */
   readonly score: number;
 }

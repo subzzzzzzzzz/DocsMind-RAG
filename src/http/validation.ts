@@ -17,6 +17,11 @@ export const ingestBodySchema = z.object({
   content: z.string().trim().min(1, 'content must not be empty'),
 });
 
+/** Body of `POST /tenants/:tenantId/ask`. */
+export const askBodySchema = z.object({
+  question: z.string().trim().min(1, 'question is required').max(1000),
+});
+
 /**
  * Converts zod issues into a compact, client-friendly list.
  *

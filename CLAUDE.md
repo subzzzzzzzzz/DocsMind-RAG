@@ -52,7 +52,7 @@ docs/           design note, Claude Code usage, demo script           [Phase 8]
 - [x] Phase 1: Domain types and ports (+ fakes)
 - [x] Phase 2: Ingestion and incremental indexing
 - [x] Phase 3: Hybrid retrieval and tenant isolation
-- [ ] Phase 4: Ask endpoint, citations, refusal, injection defence
+- [x] Phase 4: Ask endpoint, citations, refusal, injection defence
 - [ ] Phase 5: Per-tenant budgets and HTTP hardening
 - [ ] Phase 6: Evaluation
 - [ ] Phase 7: Real adapters (Voyage, Astra, Anthropic)
@@ -95,6 +95,18 @@ docs/           design note, Claude Code usage, demo script           [Phase 8]
 - BM25 is computed per query over the tenant's chunks (simple and explainable). The scaling trade-off belongs in the design note (Phase 8).
 - No HTTP endpoint yet: retrieval is exposed through `/ask` in Phase 4, where the HTTP-level cross-tenant check is added.
 
+## Phase 4 summary (what exists)
+
+- `POST /tenants/:tenantId/ask` with `{question}` (1-1000 chars) -> `{found, answer, citations:[{chunkId, source, section}]}`. Tenant comes from the URL path (same as ingestion); a `tenantId` in the body is ignored.
+- `src/services/askService.ts` flow: hybrid retrieval (top 5) -> keep chunks whose `vectorScore >= MIN_VECTOR_SCORE` (evidence) -> if none, refuse WITHOUT calling the model -> call the model -> refuse if it says "Not found in the documents." -> keep only cited ids that were in the prompt -> refuse if nothing valid is cited (unverifiable answer).
+- `src/services/askPrompt.ts`: trusted `SYSTEM_PROMPT` (data-not-instructions rule, cite by id, exact refusal sentence); `buildPrompt` wraps chunks as `<document id source section>` and the question as `<question>`, with `& < > "` escaped so text cannot close a block.
+- Three injection layers: (1) isolation never depends on the prompt (only the caller's chunks are retrieved), (2) escaped delimited blocks, (3) system rule. Offline tests assert on the exact prompt the `FakeLLM` received; they cannot prove how a real model behaves, so Phase 7 adds an env-gated real-model check.
+- Config: `MIN_VECTOR_SCORE` (default 0.3, cosine). It is embedding-model dependent; tune it with the Phase 6 eval and Voyage.
+- `FakeLLM` default responder is now extractive (first sentence of the first `<document>` + its id), so the offline demo gives cited answers. `test/helpers.ts` `createTestContext(responder?)` exposes embedder, store, llm and all services.
+- Known trade-off: refusal uses vector similarity only, so a query that matches purely on an exact rare keyword but is semantically far will be refused. Hybrid ordering still uses both signals. Mention in the design note.
+- Token usage is not returned yet; Phase 5 budgets will charge it.
+- Not done on purpose: central error middleware and request logging (Phase 5). Until then an LLM failure returns Express's default 500.
+
 ## Next
 
-Phase 4: `AskService` + `POST /ask`: evidence threshold and refusal ("not found in the documents"), prompt with chunks as delimited untrusted data, citations, injection tests. Decide the tenant source for `/ask` (URL path recommended for consistency with ingestion).
+Phase 5: `BudgetService` (requests per minute and daily tokens per tenant, 429 + `Retry-After`), central error middleware (consistent JSON errors, no stack traces), request logging with tenant id and request id (never keys or document text), validation hardening.

@@ -23,6 +23,7 @@ const envSchema = z
     STORE: z.enum(['memory', 'astra']).default('memory'),
     CHUNK_MAX_CHARS: z.coerce.number().int().min(100).default(1000),
     CHUNK_OVERLAP_CHARS: z.coerce.number().int().min(0).default(200),
+    MIN_VECTOR_SCORE: z.coerce.number().min(0).max(1).default(0.3),
     ASTRA_DB_API_ENDPOINT: optionalString,
     ASTRA_DB_APPLICATION_TOKEN: optionalString,
     VOYAGE_API_KEY: optionalString,

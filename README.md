@@ -2,7 +2,7 @@
 
 Multi-tenant RAG service: customers upload documentation, ask questions, and get answers with citations. One tenant's data is never visible to another.
 
-> Status: **Phase 3 (hybrid retrieval and tenant isolation) complete.** This README grows with each phase and is finalised in Phase 8.
+> Status: **Phase 4 (ask endpoint, citations, refusal, injection defence) complete.** This README grows with each phase and is finalised in Phase 8.
 
 ## Quick start
 
@@ -42,6 +42,18 @@ curl -X POST http://localhost:3000/tenants/acme/documents \
 
 Sending the same document again returns `"chunksAdded":0` and makes no embedding calls (incremental indexing). Invalid input returns `400` with `{"error":{"code","message","details"}}`.
 
+- `POST /tenants/:tenantId/ask` — ask a question about the tenant's documents.
+
+```bash
+curl -X POST http://localhost:3000/tenants/acme/ask \
+  -H "content-type: application/json" \
+  -d '{"question":"How do I reset my password?"}'
+# {"found":true,"answer":"... [38856d450ff41f72]","citations":[{"chunkId":"38856d450ff41f72","source":"help.md","section":"Passwords"}]}
+
+# A question the documents cannot answer:
+# {"found":false,"answer":"Not found in the documents.","citations":[]}
+```
+
 ### How ingestion works
 
 1. The document is split at markdown headings; each section remembers its heading path (e.g. `Setup > Install`). Long sections are cut into overlapping windows (`CHUNK_MAX_CHARS`, `CHUNK_OVERLAP_CHARS`).
@@ -55,6 +67,15 @@ A question is answered from three kinds of search, all limited to the caller's t
 - **Vector search** compares the question's embedding with chunk embeddings (cosine similarity). Good at meaning.
 - **Keyword search (BM25)** scores chunks by the question's words: rare words and repeated words count more, long chunks count less. Good at exact terms such as names and error codes.
 - **Hybrid** takes the top results of both and merges them with **reciprocal rank fusion**: a chunk earns `1/(60+rank)` points from each list it appears in. Only ranks are used, so the two different score scales never need to be compared.
+
+### How answering works
+
+1. Hybrid search finds the 5 best chunks of the caller's tenant.
+2. A chunk counts as **evidence** only if its vector similarity reaches `MIN_VECTOR_SCORE`. With no evidence the service replies `Not found in the documents.` and **does not call the model**, so it cannot invent an answer.
+3. The model receives the chunks as tagged `<document>` blocks and must cite them by id. It is told to reply with the refusal sentence if the documents do not contain the answer.
+4. Citations are the ids in the answer that match chunks we actually sent. An answer without a valid citation is refused, because it cannot be verified.
+
+**Prompt injection:** document text and the question are untrusted. They are escaped (`<`, `>`, `&`, `"`) so they cannot close a block or forge new instructions, and the system prompt says block content is data, not commands. The strongest protection does not depend on the model at all: the prompt only ever contains the caller's own tenant's chunks, so a successful injection still has no other tenant's data to reveal.
 
 **Tenant isolation** is enforced in the data access itself: every store method takes the tenant id and applies it inside the query, and the keyword index is built only from that tenant's chunks. The question text is never used as a filter, so a crafted question (another tenant's id, injection strings, a copy of its documents) cannot reach other tenants' data. Tests run such questions and fail if any foreign chunk appears.
 

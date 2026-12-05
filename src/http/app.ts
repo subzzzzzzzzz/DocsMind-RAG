@@ -5,12 +5,15 @@
  * tests create isolated instances with their own fake services.
  */
 import express, { type Express } from 'express';
+import type { AskService } from '../services/askService.ts';
 import type { IngestService } from '../services/ingestService.ts';
+import { createAskRouter } from './askRoute.ts';
 import { createDocumentsRouter } from './documentsRoute.ts';
 
 /** Services the HTTP layer needs. Grows as phases add features. */
 export interface AppDependencies {
   readonly ingestService: IngestService;
+  readonly askService: AskService;
 }
 
 /**
@@ -31,6 +34,7 @@ export function createApp(deps: AppDependencies): Express {
   });
 
   app.use('/tenants', createDocumentsRouter(deps.ingestService));
+  app.use('/tenants', createAskRouter(deps.askService));
 
   return app;
 }

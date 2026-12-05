@@ -9,6 +9,20 @@ import type { LLMClient, LLMRequest, LLMResponse } from '../../ports/llmClient.t
 /** Computes the reply text from a request. */
 export type FakeResponder = (request: LLMRequest) => string;
 
+/**
+ * Default reply: quotes the first sentence of the first <document> block and cites it.
+ * Lets the offline demo give sensible, cited answers without a real model.
+ *
+ * @param request - The prompt built by `buildPrompt`.
+ * @returns A cited sentence, or the refusal sentence if the prompt has no documents.
+ */
+function extractiveAnswer(request: LLMRequest): string {
+  const match = /<document id="([^"]+)"[^>]*>\n([\s\S]*?)\n<\/document>/.exec(request.user);
+  if (!match) return 'Not found in the documents.';
+  const sentence = (match[2] ?? '').split(/(?<=[.!?])\s/)[0] ?? '';
+  return `${sentence.slice(0, 300)} [${match[1]}]`;
+}
+
 /** Rough token estimate (about 4 characters per token); good enough for a fake. */
 function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
@@ -19,9 +33,9 @@ export class FakeLLM implements LLMClient {
   readonly requests: LLMRequest[] = [];
 
   /**
-   * @param responder - Produces the reply; defaults to a fixed sentence.
+   * @param responder - Produces the reply; defaults to the extractive answer above.
    */
-  constructor(private readonly responder: FakeResponder = () => 'Fake answer.') {}
+  constructor(private readonly responder: FakeResponder = extractiveAnswer) {}
 
   /** @inheritdoc */
   async generate(request: LLMRequest): Promise<LLMResponse> {

@@ -46,3 +46,13 @@ describe('loadConfig chunk settings', () => {
     );
   });
 });
+
+describe('loadConfig evidence threshold', () => {
+  it('defaults MIN_VECTOR_SCORE to 0.3', () => {
+    expect(loadConfig({}).MIN_VECTOR_SCORE).toBe(0.3);
+  });
+
+  it('rejects a value outside 0-1', () => {
+    expect(() => loadConfig({ MIN_VECTOR_SCORE: '1.5' })).toThrow(/MIN_VECTOR_SCORE/);
+  });
+});

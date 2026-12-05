@@ -9,6 +9,7 @@
 import type { TenantId } from '../domain/types.ts';
 import type { LLMClient } from '../ports/llmClient.ts';
 import { buildPrompt, NOT_FOUND_ANSWER } from './askPrompt.ts';
+import type { BudgetService } from './budgetService.ts';
 import type { RetrievalService } from './retrievalService.ts';
 
 /** Number of chunks retrieved and offered to the model. */
@@ -47,11 +48,13 @@ export class AskService {
   /**
    * @param retrieval - Tenant-scoped retrieval.
    * @param llm - Language model.
+   * @param budget - Per-tenant token budget, checked and charged around each model call.
    * @param options - Evidence threshold.
    */
   constructor(
     private readonly retrieval: RetrievalService,
     private readonly llm: LLMClient,
+    private readonly budget: BudgetService,
     private readonly options: AskOptions,
   ) {}
 
@@ -61,6 +64,7 @@ export class AskService {
    * @param tenantId - Tenant whose documents may be used.
    * @param question - The question.
    * @returns The answer with citations, or a refusal.
+   * @throws BudgetExceededError if the tenant's daily token budget is used up.
    */
   async ask(tenantId: TenantId, question: string): Promise<AskResult> {
     const hits = await this.retrieval.searchHybrid(tenantId, question, TOP_K);
@@ -71,7 +75,10 @@ export class AskService {
     if (evidence.length === 0) return NOT_FOUND;
 
     const chunks = evidence.map((hit) => hit.chunk);
+    // Over budget => BudgetExceededError (HTTP 429). Refusals above cost nothing.
+    this.budget.assertTokensAvailable(tenantId);
     const response = await this.llm.generate(buildPrompt(question, chunks));
+    this.budget.recordTokens(tenantId, response.inputTokens + response.outputTokens);
     const answer = response.text.trim();
 
     if (answer.toLowerCase().startsWith(NOT_FOUND_ANSWER.toLowerCase())) return NOT_FOUND;

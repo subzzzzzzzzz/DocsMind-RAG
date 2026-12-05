@@ -6,7 +6,7 @@
 import { Router } from 'express';
 import type { IngestService } from '../services/ingestService.ts';
 import { sendError } from './errors.ts';
-import { formatIssues, ingestBodySchema, tenantIdSchema } from './validation.ts';
+import { formatIssues, ingestBodySchema } from './validation.ts';
 
 /**
  * Creates the documents router.
@@ -18,18 +18,15 @@ export function createDocumentsRouter(ingestService: IngestService): Router {
   const router = Router();
 
   router.post('/:tenantId/documents', async (req, res) => {
-    const tenantId = tenantIdSchema.safeParse(req.params.tenantId);
-    if (!tenantId.success) {
-      sendError(res, 400, 'invalid_tenant', 'Invalid tenant id', formatIssues(tenantId.error));
-      return;
-    }
+    // The tenant gate already validated `req.params.tenantId` and applied the rate limit.
+    const tenantId = req.params.tenantId as string;
     const body = ingestBodySchema.safeParse(req.body);
     if (!body.success) {
       sendError(res, 400, 'invalid_request', 'Invalid request body', formatIssues(body.error));
       return;
     }
     const result = await ingestService.ingestDocument(
-      tenantId.data,
+      tenantId,
       body.data.source,
       body.data.content,
     );

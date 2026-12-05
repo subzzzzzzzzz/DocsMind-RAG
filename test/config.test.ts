@@ -56,3 +56,16 @@ describe('loadConfig evidence threshold', () => {
     expect(() => loadConfig({ MIN_VECTOR_SCORE: '1.5' })).toThrow(/MIN_VECTOR_SCORE/);
   });
 });
+
+describe('loadConfig budgets', () => {
+  it('has budget defaults', () => {
+    const config = loadConfig({});
+    expect(config.REQUESTS_PER_MINUTE).toBe(60);
+    expect(config.DAILY_TOKEN_BUDGET).toBe(200000);
+  });
+
+  it('rejects non-positive budgets', () => {
+    expect(() => loadConfig({ REQUESTS_PER_MINUTE: '0' })).toThrow(/REQUESTS_PER_MINUTE/);
+    expect(() => loadConfig({ DAILY_TOKEN_BUDGET: '-5' })).toThrow(/DAILY_TOKEN_BUDGET/);
+  });
+});

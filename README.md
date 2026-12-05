@@ -2,7 +2,7 @@
 
 Multi-tenant RAG service: customers upload documentation, ask questions, and get answers with citations. One tenant's data is never visible to another.
 
-> Status: **Phase 4 (ask endpoint, citations, refusal, injection defence) complete.** This README grows with each phase and is finalised in Phase 8.
+> Status: **Phase 5 (budgets and HTTP hardening) complete.** This README grows with each phase and is finalised in Phase 8.
 
 ## Quick start
 
@@ -53,6 +53,23 @@ curl -X POST http://localhost:3000/tenants/acme/ask \
 # A question the documents cannot answer:
 # {"found":false,"answer":"Not found in the documents.","citations":[]}
 ```
+
+### Errors, limits and logging
+
+All errors use one JSON shape: `{"error":{"code","message","details?"}}`.
+
+| Status | `code`                                                | When                                                    |
+| ------ | ----------------------------------------------------- | ------------------------------------------------------- |
+| 400    | `invalid_tenant` / `invalid_request` / `invalid_json` | bad tenant id, bad body, malformed JSON                 |
+| 404    | `not_found`                                           | unknown route                                           |
+| 413    | `payload_too_large`                                   | body over 1 MB                                          |
+| 429    | `rate_limited`                                        | tenant exceeded `REQUESTS_PER_MINUTE`                   |
+| 429    | `token_budget_exceeded`                               | tenant used its `DAILY_TOKEN_BUDGET` of model tokens    |
+| 500    | `internal_error`                                      | unexpected failure (details are only in the server log) |
+
+Both 429 responses carry a `Retry-After` header (seconds). Budgets are **per tenant**, so one noisy tenant cannot use up another's allowance. A question the documents cannot answer is refused without calling the model, so it costs no tokens.
+
+Every response has an `X-Request-Id` header (a safe value you send is kept, otherwise one is generated). Each request writes one JSON log line with that id, the tenant id, method, path, status and duration. **Request bodies, headers, questions, document text and API keys are never logged.**
 
 ### How ingestion works
 

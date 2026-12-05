@@ -55,14 +55,16 @@ describe('AskService: refusal instead of invention', () => {
   });
 
   it('refuses when the model itself says the answer is not in the documents', async () => {
-    const { askService, ingestService } = createTestContext(() => NOT_FOUND_ANSWER);
+    const { askService, ingestService } = createTestContext({ responder: () => NOT_FOUND_ANSWER });
     await ingestService.ingestDocument('acme', 'help.md', HELP_DOC);
     const result = await askService.ask('acme', 'how do I reset my password');
     expect(result).toEqual({ found: false, answer: NOT_FOUND_ANSWER, citations: [] });
   });
 
   it('refuses an answer that cites nothing (it cannot be verified)', async () => {
-    const { askService, ingestService } = createTestContext(() => 'Just click the button.');
+    const { askService, ingestService } = createTestContext({
+      responder: () => 'Just click the button.',
+    });
     await ingestService.ingestDocument('acme', 'help.md', HELP_DOC);
     const result = await askService.ask('acme', 'how do I reset my password');
     expect(result.found).toBe(false);
@@ -70,18 +72,20 @@ describe('AskService: refusal instead of invention', () => {
   });
 
   it('refuses an answer that only cites an id it was never given', async () => {
-    const { askService, ingestService } = createTestContext(
-      () => 'Made up claim [deadbeefdeadbeef].',
-    );
+    const { askService, ingestService } = createTestContext({
+      responder: () => 'Made up claim [deadbeefdeadbeef].',
+    });
     await ingestService.ingestDocument('acme', 'help.md', HELP_DOC);
     const result = await askService.ask('acme', 'how do I reset my password');
     expect(result.found).toBe(false);
   });
 
   it('drops invented ids but keeps valid ones', async () => {
-    const { askService, ingestService } = createTestContext((request) => {
-      const [id] = documentIdsIn(request.user);
-      return `Real [${id}] and fake [deadbeefdeadbeef].`;
+    const { askService, ingestService } = createTestContext({
+      responder: (request) => {
+        const [id] = documentIdsIn(request.user);
+        return `Real [${id}] and fake [deadbeefdeadbeef].`;
+      },
     });
     await ingestService.ingestDocument('acme', 'help.md', HELP_DOC);
     const result = await askService.ask('acme', 'how do I reset my password');

@@ -24,6 +24,8 @@ const envSchema = z
     CHUNK_MAX_CHARS: z.coerce.number().int().min(100).default(1000),
     CHUNK_OVERLAP_CHARS: z.coerce.number().int().min(0).default(200),
     MIN_VECTOR_SCORE: z.coerce.number().min(0).max(1).default(0.3),
+    REQUESTS_PER_MINUTE: z.coerce.number().int().min(1).default(60),
+    DAILY_TOKEN_BUDGET: z.coerce.number().int().min(1).default(200000),
     ASTRA_DB_API_ENDPOINT: optionalString,
     ASTRA_DB_APPLICATION_TOKEN: optionalString,
     VOYAGE_API_KEY: optionalString,

@@ -53,7 +53,7 @@ docs/           design note, Claude Code usage, demo script           [Phase 8]
 - [x] Phase 2: Ingestion and incremental indexing
 - [x] Phase 3: Hybrid retrieval and tenant isolation
 - [x] Phase 4: Ask endpoint, citations, refusal, injection defence
-- [ ] Phase 5: Per-tenant budgets and HTTP hardening
+- [x] Phase 5: Per-tenant budgets and HTTP hardening
 - [ ] Phase 6: Evaluation
 - [ ] Phase 7: Real adapters (Voyage, Astra, Anthropic)
 - [ ] Phase 8: Docs, design note, demo prep
@@ -107,6 +107,17 @@ docs/           design note, Claude Code usage, demo script           [Phase 8]
 - Token usage is not returned yet; Phase 5 budgets will charge it.
 - Not done on purpose: central error middleware and request logging (Phase 5). Until then an LLM failure returns Express's default 500.
 
+## Phase 5 summary (what exists)
+
+- `src/services/budgetService.ts` `BudgetService(options, now)`: `consumeRequest(tenant)` (fixed one-minute window, `REQUESTS_PER_MINUTE`), `assertTokensAvailable(tenant)` BEFORE a model call and `recordTokens(tenant, n)` AFTER it (UTC-day budget, `DAILY_TOKEN_BUDGET`). Over a limit it throws `BudgetExceededError(kind, retryAfterSeconds)`. Counters are per tenant and in memory; the clock is injectable for tests.
+- `AskService` now takes the budget as its 3rd constructor argument. A refusal (no evidence) makes no model call, so it costs no tokens and still works when the token budget is used up. The call that crosses the limit is allowed to finish (cost unknown in advance); the next one gets 429.
+- `src/http/tenantGate.ts`: mounted at `/tenants/:tenantId`; validates the tenant id FIRST (junk ids never become budget keys or log fields), then counts the request. Routes no longer validate the tenant themselves and read `req.params.tenantId`. Both ingest and ask count against the request limit.
+- `src/http/errorHandler.ts`: `BudgetExceededError` -> 429 + `Retry-After` (`rate_limited` / `token_budget_exceeded`); bad JSON -> 400 `invalid_json`; body over 1 MB -> 413 `payload_too_large`; unknown route -> JSON 404; anything else -> generic 500 `internal_error` (details only in the server log, tagged with the request id).
+- `src/http/requestContext.ts`: request id (safe incoming `X-Request-Id` or a generated UUID, echoed in the response) and one access-log line per request: requestId, tenantId (validated only), method, path without query string, status, durationMs. Bodies, headers, questions and document text are never logged (tested).
+- `createApp` deps are now `{ingestService, askService, budgetService, logger}`. `createTestContext({responder, requestsPerMinute, dailyTokens, now})` returns `logLines` (captured JSON logs) and `budgetService`.
+- Config: `REQUESTS_PER_MINUTE` (default 60), `DAILY_TOKEN_BUDGET` (default 200000).
+- Known limits (design note): fixed window allows a burst of up to 2x the limit around a boundary; counters live in one process (a multi-instance deployment needs a shared store such as Redis); query-embedding and ingest-embedding tokens are not charged (only LLM tokens); with no authentication, an attacker could mint many tenant ids and grow the in-memory counters (auth is out of scope for the problem statement).
+
 ## Next
 
-Phase 5: `BudgetService` (requests per minute and daily tokens per tenant, 429 + `Retry-After`), central error middleware (consistent JSON errors, no stack traces), request logging with tenant id and request id (never keys or document text), validation hardening.
+Phase 6: evaluation. `eval/dataset.json` (25+ questions over 2-3 synthetic tenants, expected source chunk, ~5 unanswerable), `npm run eval` printing recall@k and MRR for vector / keyword / hybrid plus refusal accuracy, a groundedness check, and a paired-bootstrap interval for "is hybrid really better than vector".

@@ -2,7 +2,7 @@
 
 Multi-tenant RAG service: customers upload documentation, ask questions, and get answers with citations. One tenant's data is never visible to another.
 
-> Status: **Phase 5 (budgets and HTTP hardening) complete.** This README grows with each phase and is finalised in Phase 8.
+> Status: **Phase 6 (evaluation) complete.** This README grows with each phase and is finalised in Phase 8.
 
 ## Quick start
 
@@ -16,13 +16,15 @@ Copy `.env.example` to `.env` to configure. All values are optional in the defau
 
 ## Scripts
 
-| Command                       | Purpose                    |
-| ----------------------------- | -------------------------- |
-| `npm run dev`                 | Run with reload            |
-| `npm run build` / `npm start` | Compile to `dist/` and run |
-| `npm test`                    | Run all tests              |
-| `npm run lint`                | ESLint                     |
-| `npm run format:check`        | Prettier check             |
+| Command                       | Purpose                        |
+| ----------------------------- | ------------------------------ |
+| `npm run dev`                 | Run with reload                |
+| `npm run build` / `npm start` | Compile to `dist/` and run     |
+| `npm test`                    | Run all tests                  |
+| `npm run eval`                | Run the evaluation             |
+| `npm run lint`                | ESLint                         |
+| `npm run typecheck`           | TypeScript check (incl. tests) |
+| `npm run format:check`        | Prettier check                 |
 
 ## Configuration
 
@@ -95,6 +97,24 @@ A question is answered from three kinds of search, all limited to the caller's t
 **Prompt injection:** document text and the question are untrusted. They are escaped (`<`, `>`, `&`, `"`) so they cannot close a block or forge new instructions, and the system prompt says block content is data, not commands. The strongest protection does not depend on the model at all: the prompt only ever contains the caller's own tenant's chunks, so a successful injection still has no other tenant's data to reveal.
 
 **Tenant isolation** is enforced in the data access itself: every store method takes the tenant id and applies it inside the query, and the keyword index is built only from that tenant's chunks. The question text is never used as a filter, so a crafted question (another tenant's id, injection strings, a copy of its documents) cannot reach other tenants' data. Tests run such questions and fail if any foreign chunk appears.
+
+## Evaluation
+
+```bash
+npm run eval     # offline, no keys needed
+```
+
+The dataset lives in `eval/`: three synthetic tenants in `eval/corpus/` and 36 questions in `eval/questions.json` (30 answerable, each with the section that holds the answer, and 6 with no answer). Some questions reuse the documents' wording, others are paraphrases, so the keyword and vector searches each have cases they win.
+
+The report shows:
+
+- **recall@1/3/5 and MRR** for vector-only, keyword-only and hybrid search. Recall@k is the share of questions whose right section is in the top k results; MRR is the average of `1/rank` of the right section (1 = always first).
+- **Is the difference real?** A paired bootstrap: the per-question score differences are resampled 10,000 times to get a 95% interval for "hybrid minus vector". If the interval contains 0, the data cannot separate them. With a small question set this is the honest answer to "is hybrid really better, or is it noise?"; the win/tie/loss counts show how many questions actually differ.
+- **Answer behaviour** of `/ask`: correct, wrong source, wrongly refused, correctly refused, and invented (answered when it should have refused).
+- **Choosing `MIN_VECTOR_SCORE`:** the best vector scores of answerable and unanswerable questions, and whether any single threshold separates them.
+- **Groundedness:** every sentence of every answer must cite a known chunk and be supported by that chunk's words (a lexical check, not a proof of meaning).
+
+Offline runs use the fake embedder, which only matches shared words. Its vector numbers prove the pipeline works but say little about semantic quality; run the evaluation with the real embedder (Phase 7) for meaningful numbers.
 
 ## Project layout
 

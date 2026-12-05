@@ -15,6 +15,10 @@ describe('tokenize', () => {
     expect(tokenize('Größe 数据')).toEqual(['größe', '数据']);
   });
 
+  it('removes common stop words but keeps topic words', () => {
+    expect(tokenize('What is the capital of France?')).toEqual(['capital', 'france']);
+  });
+
   it('returns an empty list for empty input', () => {
     expect(tokenize('')).toEqual([]);
   });

@@ -16,7 +16,8 @@ External services (all behind interfaces with offline fakes): Astra DB (vector s
 - `npm run dev` - run with reload (reads `.env` if present)
 - `npm run build` / `npm start` - compile to `dist/` and run
 - `npm test` - Vitest (must pass offline with no env vars)
-- `npm run lint` / `npm run format:check`
+- `npm run lint` / `npm run typecheck` / `npm run format:check`
+- `npm run eval` - retrieval, answer and groundedness evaluation (offline, no keys)
 
 ## Rules (strict)
 
@@ -30,7 +31,7 @@ External services (all behind interfaces with offline fakes): Astra DB (vector s
 
 ## Definition of done (per phase)
 
-Tests for the phase pass, `npm test && npm run lint && npm run build` are green, docs/TSDoc written, this file updated, one commit.
+Tests for the phase pass, `npm test && npm run lint && npm run typecheck && npm run build` are green, docs/TSDoc written, this file updated, one commit.
 
 ## Layout
 
@@ -54,7 +55,7 @@ docs/           design note, Claude Code usage, demo script           [Phase 8]
 - [x] Phase 3: Hybrid retrieval and tenant isolation
 - [x] Phase 4: Ask endpoint, citations, refusal, injection defence
 - [x] Phase 5: Per-tenant budgets and HTTP hardening
-- [ ] Phase 6: Evaluation
+- [x] Phase 6: Evaluation
 - [ ] Phase 7: Real adapters (Voyage, Astra, Anthropic)
 - [ ] Phase 8: Docs, design note, demo prep
 
@@ -118,6 +119,18 @@ docs/           design note, Claude Code usage, demo script           [Phase 8]
 - Config: `REQUESTS_PER_MINUTE` (default 60), `DAILY_TOKEN_BUDGET` (default 200000).
 - Known limits (design note): fixed window allows a burst of up to 2x the limit around a boundary; counters live in one process (a multi-instance deployment needs a shared store such as Redis); query-embedding and ingest-embedding tokens are not charged (only LLM tokens); with no authentication, an attacker could mint many tenant ids and grow the in-memory counters (auth is out of scope for the problem statement).
 
+## Phase 6 summary (what exists)
+
+- Dataset: `eval/corpus/<tenant>/*.md` (3 synthetic tenants: acme help center, globex HR policy, initech API docs; 24 sections) and `eval/questions.json` (36 questions: 30 answerable with the expected `{source, section}`, 6 unanswerable with `expected: null`). 24 questions reuse the documents' wording; 6 are deliberate paraphrases ("Can I get my money back?"). The loader (`eval/dataset.ts`) validates ids and tenants; `runEvaluation` fails if an expected section is not in the index.
+- `npm run eval` (`eval/run.ts`) prints: recall@1/3/5 and MRR for vector, keyword and hybrid; paired-bootstrap 95% intervals for hybrid-vs-vector and hybrid-vs-keyword; `/ask` outcomes (correct, wrong source, wrongly refused, correctly refused, invented); score ranges that guide `MIN_VECTOR_SCORE`; groundedness; hybrid misses. Chunk size and threshold come from the same env vars as the service.
+- `eval/metrics.ts` (rank lookup by source+section, recall@k, MRR, median), `eval/stats.ts` (seeded paired bootstrap, 10000 resamples, wins/ties/losses), `eval/evaluate.ts` (embedder and LLM are parameters, so Phase 7 can run the same evaluation on the real services), `eval/report.ts`.
+- `src/domain/groundedness.ts` `checkGroundedness(answer, chunks)`: splits the answer into claims; a claim is grounded when it cites a known chunk id and at least 60% of its content words (4+ letters) appear in the cited chunk(s). Statuses: grounded / no_citation / unknown_citation / unsupported. It is a lexical-overlap proxy, not entailment (documented limitation; LLM judge is the stretch upgrade).
+- Change made because of the eval: `tokenize` now drops common English stop words. Without it "What is the capital of France?" scored 0.32 against an unrelated chunk because of "the" and "of", and the keyword search matched on them too.
+- New script `npm run typecheck` (also type-checks `test/` and `eval/`, which `npm run build` does not). Include it in the definition of done from now on.
+- Offline results (FakeEmbedder, threshold 0.3): hybrid MRR 0.890 vs vector 0.869 vs keyword 0.867. Hybrid vs vector: +0.021, CI [0.000, +0.059], 2 wins / 28 ties / 0 losses, so it is NOT distinguishable from noise. Honest answer to the panel question: with 30 questions only 2 differ, and the fake vector search is word-based, so this does not show semantic gains. Real numbers need Voyage (Phase 7).
+- Offline `/ask`: 22 correct, 8 wrongly refused (paraphrases and low-overlap questions), 4 of 6 unanswerable refused, 2 invented. The best-vector-score ranges of answerable (min 0.000, median 0.391) and unanswerable (median 0.218, max 0.488) questions overlap, so no single `MIN_VECTOR_SCORE` separates them with the lexical fake. Re-measure with Voyage in Phase 7 and set the threshold from the printed ranges.
+- Tests: metrics, bootstrap (identical, consistently better/worse, noisy, seeded), groundedness (all four statuses), dataset requirements (25+ questions, 5+ unanswerable, 2+ tenants), determinism, missing-section failure, loader validation, report content.
+
 ## Next
 
-Phase 6: evaluation. `eval/dataset.json` (25+ questions over 2-3 synthetic tenants, expected source chunk, ~5 unanswerable), `npm run eval` printing recall@k and MRR for vector / keyword / hybrid plus refusal accuracy, a groundedness check, and a paired-bootstrap interval for "is hybrid really better than vector".
+Phase 7: real adapters, each verified against current official docs before coding: `VoyageEmbedder`, `AstraVectorStore` (must pass the shared `VectorStore` contract tests; env-gated), `AnthropicLLM`; select adapters from config in `src/server.ts`; add a `--real` mode to `npm run eval`; env-gated smoke test including a real-model injection check; re-tune `MIN_VECTOR_SCORE`.

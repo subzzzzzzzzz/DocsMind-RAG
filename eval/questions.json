@@ -1,0 +1,308 @@
+[
+  {
+    "id": "acme-01",
+    "tenantId": "acme",
+    "question": "How do I reset my password?",
+    "expected": {
+      "source": "account.md",
+      "section": "Account Help > Reset password"
+    }
+  },
+  {
+    "id": "acme-02",
+    "tenantId": "acme",
+    "question": "How long is the password reset link valid?",
+    "expected": {
+      "source": "account.md",
+      "section": "Account Help > Reset password"
+    }
+  },
+  {
+    "id": "acme-03",
+    "tenantId": "acme",
+    "question": "Can I use an authenticator app for two-factor authentication?",
+    "expected": {
+      "source": "account.md",
+      "section": "Account Help > Two-factor authentication"
+    }
+  },
+  {
+    "id": "acme-04",
+    "tenantId": "acme",
+    "question": "What happens when I delete my account?",
+    "expected": {
+      "source": "account.md",
+      "section": "Account Help > Delete account"
+    }
+  },
+  {
+    "id": "acme-05",
+    "tenantId": "acme",
+    "question": "Within how many days can I ask for a refund?",
+    "expected": {
+      "source": "billing.md",
+      "section": "Billing Help > Refund policy"
+    }
+  },
+  {
+    "id": "acme-06",
+    "tenantId": "acme",
+    "question": "Is bank transfer accepted for monthly plans?",
+    "expected": {
+      "source": "billing.md",
+      "section": "Billing Help > Payment methods"
+    }
+  },
+  {
+    "id": "acme-07",
+    "tenantId": "acme",
+    "question": "How is the price calculated when I upgrade my plan?",
+    "expected": {
+      "source": "billing.md",
+      "section": "Billing Help > Upgrade plan"
+    }
+  },
+  {
+    "id": "acme-08",
+    "tenantId": "acme",
+    "question": "When are invoices sent out?",
+    "expected": {
+      "source": "billing.md",
+      "section": "Billing Help > Invoices"
+    }
+  },
+  {
+    "id": "globex-01",
+    "tenantId": "globex",
+    "question": "How many days of annual leave do I get?",
+    "expected": {
+      "source": "leave.md",
+      "section": "Leave Policy > Annual leave"
+    }
+  },
+  {
+    "id": "globex-02",
+    "tenantId": "globex",
+    "question": "Do I need a doctor's note for sick days?",
+    "expected": {
+      "source": "leave.md",
+      "section": "Leave Policy > Sick leave"
+    }
+  },
+  {
+    "id": "globex-03",
+    "tenantId": "globex",
+    "question": "How long is parental leave for the primary caregiver?",
+    "expected": {
+      "source": "leave.md",
+      "section": "Leave Policy > Parental leave"
+    }
+  },
+  {
+    "id": "globex-04",
+    "tenantId": "globex",
+    "question": "What if I work on a public holiday?",
+    "expected": {
+      "source": "leave.md",
+      "section": "Leave Policy > Public holidays"
+    }
+  },
+  {
+    "id": "globex-05",
+    "tenantId": "globex",
+    "question": "How far in advance must I book flights?",
+    "expected": {
+      "source": "expenses.md",
+      "section": "Expenses Policy > Travel booking"
+    }
+  },
+  {
+    "id": "globex-06",
+    "tenantId": "globex",
+    "question": "How much can I spend on meals when travelling?",
+    "expected": {
+      "source": "expenses.md",
+      "section": "Expenses Policy > Meal allowance"
+    }
+  },
+  {
+    "id": "globex-07",
+    "tenantId": "globex",
+    "question": "What is the deadline to submit my expense report?",
+    "expected": {
+      "source": "expenses.md",
+      "section": "Expenses Policy > Submitting receipts"
+    }
+  },
+  {
+    "id": "globex-08",
+    "tenantId": "globex",
+    "question": "Do remote employees get money for a desk?",
+    "expected": {
+      "source": "expenses.md",
+      "section": "Expenses Policy > Remote work stipend"
+    }
+  },
+  {
+    "id": "initech-01",
+    "tenantId": "initech",
+    "question": "Which header carries the API key?",
+    "expected": {
+      "source": "api.md",
+      "section": "Initech API > Authentication"
+    }
+  },
+  {
+    "id": "initech-02",
+    "tenantId": "initech",
+    "question": "How many requests per minute are allowed?",
+    "expected": {
+      "source": "api.md",
+      "section": "Initech API > Rate limits"
+    }
+  },
+  {
+    "id": "initech-03",
+    "tenantId": "initech",
+    "question": "How do I get the next page of results?",
+    "expected": {
+      "source": "api.md",
+      "section": "Initech API > Pagination"
+    }
+  },
+  {
+    "id": "initech-04",
+    "tenantId": "initech",
+    "question": "What does error E-4821 mean?",
+    "expected": {
+      "source": "api.md",
+      "section": "Initech API > Error codes"
+    }
+  },
+  {
+    "id": "initech-05",
+    "tenantId": "initech",
+    "question": "How should my endpoint respond to an event delivery?",
+    "expected": {
+      "source": "webhooks.md",
+      "section": "Webhooks > Event delivery"
+    }
+  },
+  {
+    "id": "initech-06",
+    "tenantId": "initech",
+    "question": "How do I verify the webhook signature?",
+    "expected": {
+      "source": "webhooks.md",
+      "section": "Webhooks > Signature verification"
+    }
+  },
+  {
+    "id": "initech-07",
+    "tenantId": "initech",
+    "question": "When are failed webhook deliveries retried?",
+    "expected": {
+      "source": "webhooks.md",
+      "section": "Webhooks > Retry schedule"
+    }
+  },
+  {
+    "id": "initech-08",
+    "tenantId": "initech",
+    "question": "Is the sandbox data deleted regularly?",
+    "expected": {
+      "source": "webhooks.md",
+      "section": "Webhooks > Sandbox environment"
+    }
+  },
+  {
+    "id": "acme-09",
+    "tenantId": "acme",
+    "question": "I forgot my login credentials, how can I get back into my account?",
+    "expected": {
+      "source": "account.md",
+      "section": "Account Help > Reset password"
+    }
+  },
+  {
+    "id": "acme-10",
+    "tenantId": "acme",
+    "question": "Can I get my money back?",
+    "expected": {
+      "source": "billing.md",
+      "section": "Billing Help > Refund policy"
+    }
+  },
+  {
+    "id": "globex-09",
+    "tenantId": "globex",
+    "question": "How many weeks off do new mothers get?",
+    "expected": {
+      "source": "leave.md",
+      "section": "Leave Policy > Parental leave"
+    }
+  },
+  {
+    "id": "globex-10",
+    "tenantId": "globex",
+    "question": "What is the cap on food spending during business trips?",
+    "expected": {
+      "source": "expenses.md",
+      "section": "Expenses Policy > Meal allowance"
+    }
+  },
+  {
+    "id": "initech-09",
+    "tenantId": "initech",
+    "question": "How often can I call the service before getting throttled?",
+    "expected": {
+      "source": "api.md",
+      "section": "Initech API > Rate limits"
+    }
+  },
+  {
+    "id": "initech-10",
+    "tenantId": "initech",
+    "question": "What if my server is down when an event is sent?",
+    "expected": {
+      "source": "webhooks.md",
+      "section": "Webhooks > Retry schedule"
+    }
+  },
+  {
+    "id": "acme-u1",
+    "tenantId": "acme",
+    "question": "What is the price of the enterprise plan?",
+    "expected": null
+  },
+  {
+    "id": "acme-u2",
+    "tenantId": "acme",
+    "question": "Do you offer a mobile app for Android?",
+    "expected": null
+  },
+  {
+    "id": "globex-u1",
+    "tenantId": "globex",
+    "question": "How much is the annual performance bonus?",
+    "expected": null
+  },
+  {
+    "id": "globex-u2",
+    "tenantId": "globex",
+    "question": "Who is the CEO of the company?",
+    "expected": null
+  },
+  {
+    "id": "initech-u1",
+    "tenantId": "initech",
+    "question": "What is the capital of France?",
+    "expected": null
+  },
+  {
+    "id": "initech-u2",
+    "tenantId": "initech",
+    "question": "Does the API support GraphQL?",
+    "expected": null
+  }
+]

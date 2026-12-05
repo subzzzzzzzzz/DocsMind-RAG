@@ -58,7 +58,10 @@ export class IngestService {
     const staleIds = existing.filter((chunk) => !newIds.has(chunk.id)).map((chunk) => chunk.id);
 
     if (chunksToAdd.length > 0) {
-      const vectors = await this.embedder.embed(chunksToAdd.map((chunk) => chunk.text));
+      const vectors = await this.embedder.embed(
+        chunksToAdd.map((chunk) => chunk.text),
+        'document',
+      );
       if (vectors.length !== chunksToAdd.length) {
         throw new Error(
           `Embedder returned ${vectors.length} vectors for ${chunksToAdd.length} chunks`,

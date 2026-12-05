@@ -15,5 +15,5 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": ["src", "test", "eval", "*.ts"]
+  "include": ["src", "test", "test-real", "eval", "*.ts"]
 }

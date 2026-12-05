@@ -67,6 +67,23 @@ describe('checkGroundedness', () => {
     expect(result.claims[0]!.status).toBe('grounded');
   });
 
+  it('handles the style "Sentence. [id] Next sentence. [id]" (citation after the full stop)', () => {
+    const answer =
+      'Refunds are available within 30 days of purchase. [aaaaaaaaaaaaaaaa] ' +
+      'Requests are reviewed in five business days. [aaaaaaaaaaaaaaaa]';
+    const result = checkGroundedness(answer, CHUNKS);
+    expect(result.claims).toHaveLength(2);
+    expect(result.claims.map((c) => c.status)).toEqual(['grounded', 'grounded']);
+  });
+
+  it('still flags an uncited sentence in that style', () => {
+    const answer =
+      'Refunds are available within 30 days of purchase. [aaaaaaaaaaaaaaaa] ' +
+      'Everybody also receives a free puppy.';
+    const result = checkGroundedness(answer, CHUNKS);
+    expect(result.claims.map((c) => c.status)).toEqual(['grounded', 'no_citation']);
+  });
+
   it('accepts a claim supported by one of several cited chunks', () => {
     const result = checkGroundedness(
       'Bank transfer is only available on annual plans [aaaaaaaaaaaaaaaa] [bbbbbbbbbbbbbbbb].',

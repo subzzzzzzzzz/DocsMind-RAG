@@ -46,7 +46,10 @@ const CHUNK_ID = /\b[0-9a-f]{16}\b/g;
  */
 function splitClaims(answer: string): string[] {
   const claims: string[] = [];
-  for (const piece of answer.split(/(?<=[.!?])\s+/)) {
+  // Split after a sentence end or after a citation, but NOT before a citation: models
+  // often write "Sentence. [id] Next sentence. [id]", where [id] belongs to the sentence
+  // before it.
+  for (const piece of answer.split(/(?<=[.!?]|[0-9a-f]{16}\])\s+(?!\[)/)) {
     const withoutCitations = piece.replace(CHUNK_ID, '').replace(/[[\],.\s]/g, '');
     if (withoutCitations.length === 0 && claims.length > 0) {
       claims[claims.length - 1] += ` ${piece}`;

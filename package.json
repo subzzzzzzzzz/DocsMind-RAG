@@ -13,6 +13,7 @@
     "start": "node --env-file-if-exists=.env dist/server.js",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:real": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config vitest.real.config.ts",
     "eval": "tsx --env-file-if-exists=.env eval/run.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -20,6 +21,8 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@datastax/astra-db-ts": "^2.3.0",
     "express": "^5.3.0",
     "pino": "^10.4.0",
     "zod": "^4.6.7"

@@ -2,7 +2,7 @@
 
 Multi-tenant RAG service: customers upload documentation, ask questions, and get answers with citations. One tenant's data is never visible to another.
 
-> Status: **Phase 6 (evaluation) complete.** This README grows with each phase and is finalised in Phase 8.
+> Status: **Phase 7 (real Voyage, Astra and Anthropic adapters) complete.** This README grows with each phase and is finalised in Phase 8.
 
 ## Quick start
 
@@ -21,7 +21,9 @@ Copy `.env.example` to `.env` to configure. All values are optional in the defau
 | `npm run dev`                 | Run with reload                |
 | `npm run build` / `npm start` | Compile to `dist/` and run     |
 | `npm test`                    | Run all tests                  |
-| `npm run eval`                | Run the evaluation             |
+| `npm run eval`                | Run the evaluation (offline)   |
+| `npm run eval -- --real`      | Evaluate with Voyage + Claude  |
+| `npm run test:real`           | Live tests (real services)     |
 | `npm run lint`                | ESLint                         |
 | `npm run typecheck`           | TypeScript check (incl. tests) |
 | `npm run format:check`        | Prettier check                 |
@@ -29,6 +31,25 @@ Copy `.env.example` to `.env` to configure. All values are optional in the defau
 ## Configuration
 
 See `.env.example`. Variables are validated at startup (`src/config/env.ts`); invalid configuration stops the process with a clear message.
+
+### Offline mode and real services
+
+With no keys the service runs fully offline (in-memory store, word-hashing fake embedder, fake model). Each real service switches on independently:
+
+| To use            | Set                                                                    | Notes                                                                                                                           |
+| ----------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Voyage embeddings | `VOYAGE_API_KEY` (`VOYAGE_MODEL`, default `voyage-4`, 1024 dimensions) | Without a payment method Voyage limits an account to 3 requests/minute; free tokens still apply once a payment method is added. |
+| Claude answers    | `ANTHROPIC_API_KEY` (`ANTHROPIC_MODEL`, default `claude-sonnet-5-5`)   |                                                                                                                                 |
+| Astra DB storage  | `STORE=astra`, `ASTRA_DB_API_ENDPOINT`, `ASTRA_DB_APPLICATION_TOKEN`   | The collection is created on first start, named `<ASTRA_COLLECTION>_<dimensions>` (e.g. `docsmind_chunks_1024`).                |
+
+The startup log line shows which adapters are active (never the keys). **Always switch embedding models on a fresh collection:** vectors from different models cannot be compared, which is why the vector size is part of the collection name.
+
+Other settings: `PORT`, `LOG_LEVEL`, `CHUNK_MAX_CHARS`, `CHUNK_OVERLAP_CHARS`, `MIN_VECTOR_SCORE` (default 0.4, tuned for Voyage; the offline fake embedder works better near 0.3), `REQUESTS_PER_MINUTE`, `DAILY_TOKEN_BUDGET`.
+
+### Testing
+
+- `npm test` runs offline (no keys, no network): unit tests, HTTP tests, the vector-store contract against the in-memory store, and mocked Voyage/Anthropic adapters.
+- `npm run test:real` runs live tests against the real services using `.env`: Voyage embeddings, Claude answers including a prompt-injection check, the same vector-store contract against a throw-away Astra collection (dropped afterwards), and an end-to-end run. They are skipped automatically when keys are missing.
 
 ## Endpoints (so far)
 
@@ -114,7 +135,20 @@ The report shows:
 - **Choosing `MIN_VECTOR_SCORE`:** the best vector scores of answerable and unanswerable questions, and whether any single threshold separates them.
 - **Groundedness:** every sentence of every answer must cite a known chunk and be supported by that chunk's words (a lexical check, not a proof of meaning).
 
-Offline runs use the fake embedder, which only matches shared words. Its vector numbers prove the pipeline works but say little about semantic quality; run the evaluation with the real embedder (Phase 7) for meaningful numbers.
+Offline runs use the fake embedder, which only matches shared words. Its vector numbers prove the pipeline works but say little about semantic quality. For meaningful numbers run `npm run eval -- --real` (needs `VOYAGE_API_KEY` and `ANTHROPIC_API_KEY`); the index stays in memory, so it never touches Astra.
+
+**Results with Voyage `voyage-4` and Claude (36 questions):**
+
+| mode    | recall@1 | recall@3 | recall@5 | MRR   |
+| ------- | -------- | -------- | -------- | ----- |
+| vector  | 0.967    | 1.000    | 1.000    | 0.983 |
+| keyword | 0.833    | 0.900    | 0.900    | 0.867 |
+| hybrid  | 0.967    | 1.000    | 1.000    | 0.983 |
+
+- Hybrid vs keyword-only: +0.117 MRR, 95% CI [+0.017, +0.233]: real.
+- Hybrid vs vector-only: no difference on this set (0 wins, 30 ties, 0 losses). Real embeddings already rank the right section first for almost every question; hybrid's benefit is insurance for exact terms (error codes, names) where vector search can miss, which this small set barely exercises.
+- `/ask`: 30/30 answerable questions answered with the right citation, 6/6 unanswerable refused. The best vector scores of answerable questions were all at least 0.44 and those of unanswerable questions at most 0.35, so `MIN_VECTOR_SCORE=0.4` separates them (a small margin; re-check it if you change the embedding model).
+- Groundedness: 92% of claims are grounded. What remains is mostly statements that the documents do _not_ say something, which cannot be cited, plus an occasional word-form mismatch in the lexical check.
 
 ## Project layout
 

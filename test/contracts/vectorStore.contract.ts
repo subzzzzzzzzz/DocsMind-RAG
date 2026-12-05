@@ -26,14 +26,17 @@ function item(tenantId: string, id: string, vector: number[], source?: string): 
  * Registers the contract tests.
  *
  * @param name - Display name of the implementation under test.
- * @param createStore - Returns a fresh, empty store for each test.
+ * @param createStore - Returns a fresh, empty store for each test (may be async).
  */
-export function runVectorStoreContract(name: string, createStore: () => VectorStore): void {
+export function runVectorStoreContract(
+  name: string,
+  createStore: () => VectorStore | Promise<VectorStore>,
+): void {
   describe(`VectorStore contract: ${name}`, () => {
     let store: VectorStore;
 
-    beforeEach(() => {
-      store = createStore();
+    beforeEach(async () => {
+      store = await createStore();
     });
 
     it('returns hits sorted by similarity and respects topK', async () => {
@@ -98,6 +101,19 @@ export function runVectorStoreContract(name: string, createStore: () => VectorSt
       ]);
       const chunks = await store.listChunks('t1', 'two.md');
       expect(chunks.map((c) => c.id)).toEqual(['b']);
+    });
+
+    it('reports plain cosine similarity: 1 identical, 0 orthogonal, -1 opposite', async () => {
+      await store.upsert('t1', [
+        item('t1', 'same', [1, 0]),
+        item('t1', 'orthogonal', [0, 1]),
+        item('t1', 'opposite', [-1, 0]),
+      ]);
+      const hits = await store.search('t1', [1, 0], 3);
+      const score = (id: string) => hits.find((h) => h.chunk.id === id)!.score;
+      expect(score('same')).toBeCloseTo(1, 3);
+      expect(score('orthogonal')).toBeCloseTo(0, 3);
+      expect(score('opposite')).toBeCloseTo(-1, 3);
     });
 
     it('returns empty results for a tenant with no data', async () => {

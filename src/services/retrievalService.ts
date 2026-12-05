@@ -52,7 +52,7 @@ export class RetrievalService {
   async searchVector(tenantId: TenantId, query: string, topK: number): Promise<SearchHit[]> {
     assertValidTopK(topK);
     if (query.trim().length === 0) return [];
-    const [queryVector] = await this.embedder.embed([query]);
+    const [queryVector] = await this.embedder.embed([query], 'query');
     if (!queryVector) throw new Error('Embedder returned no vector for the query');
     return this.store.search(tenantId, queryVector, topK);
   }

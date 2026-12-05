@@ -161,3 +161,21 @@ describe('RetrievalService: tenant isolation', () => {
     expect(after.map((h) => h.score)).toEqual(before.map((h) => h.score));
   });
 });
+
+describe('RetrievalService: embedding purpose', () => {
+  it('embeds stored text as "document" and the question as "query"', async () => {
+    const purposes: (string | undefined)[] = [];
+    const inner = new FakeEmbedder();
+    const spy: Embedder = {
+      dimensions: inner.dimensions,
+      embed: async (texts, purpose) => {
+        purposes.push(purpose);
+        return inner.embed(texts, purpose);
+      },
+    };
+    const { ingest, retrieval } = setup(spy);
+    await ingest.ingestDocument('acme', 'help.md', ACME_DOC);
+    await retrieval.searchVector('acme', 'reset password', 3);
+    expect(purposes).toEqual(['document', 'query']);
+  });
+});

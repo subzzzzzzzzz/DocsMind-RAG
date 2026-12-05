@@ -7,7 +7,7 @@
  * It is NOT semantic (it cannot match synonyms); real quality comes from Voyage.
  */
 import { tokenize } from '../../domain/text.ts';
-import type { Embedder } from '../../ports/embedder.ts';
+import type { EmbedPurpose, Embedder } from '../../ports/embedder.ts';
 
 /**
  * 32-bit FNV-1a hash of a string.
@@ -34,7 +34,7 @@ export class FakeEmbedder implements Embedder {
   constructor(readonly dimensions: number = 256) {}
 
   /** @inheritdoc */
-  async embed(texts: readonly string[]): Promise<number[][]> {
+  async embed(texts: readonly string[], _purpose?: EmbedPurpose): Promise<number[][]> {
     this.embeddedTextCount += texts.length;
     return texts.map((text) => this.embedOne(text));
   }

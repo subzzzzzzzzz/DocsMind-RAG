@@ -48,8 +48,8 @@ describe('loadConfig chunk settings', () => {
 });
 
 describe('loadConfig evidence threshold', () => {
-  it('defaults MIN_VECTOR_SCORE to 0.3', () => {
-    expect(loadConfig({}).MIN_VECTOR_SCORE).toBe(0.3);
+  it('defaults MIN_VECTOR_SCORE to 0.4', () => {
+    expect(loadConfig({}).MIN_VECTOR_SCORE).toBe(0.4);
   });
 
   it('rejects a value outside 0-1', () => {
@@ -67,5 +67,18 @@ describe('loadConfig budgets', () => {
   it('rejects non-positive budgets', () => {
     expect(() => loadConfig({ REQUESTS_PER_MINUTE: '0' })).toThrow(/REQUESTS_PER_MINUTE/);
     expect(() => loadConfig({ DAILY_TOKEN_BUDGET: '-5' })).toThrow(/DAILY_TOKEN_BUDGET/);
+  });
+});
+
+describe('loadConfig real-service settings', () => {
+  it('has model and collection defaults', () => {
+    const config = loadConfig({});
+    expect(config.VOYAGE_MODEL).toBe('voyage-4');
+    expect(config.ANTHROPIC_MODEL).toBe('claude-sonnet-5-5');
+    expect(config.ASTRA_COLLECTION).toBe('docsmind_chunks');
+  });
+
+  it('rejects an invalid collection name', () => {
+    expect(() => loadConfig({ ASTRA_COLLECTION: 'bad name!' })).toThrow(/ASTRA_COLLECTION/);
   });
 });

@@ -36,9 +36,9 @@ Tests for the phase pass, `npm test && npm run lint && npm run build` are green,
 
 ```
 src/config      env + logger
-src/domain      pure logic (chunker, bm25, rrf, groundedness)       [Phase 1-4]
-src/ports       Embedder, VectorStore, LLMClient interfaces           [Phase 1]
-src/adapters    fake/, voyage/, astra/, anthropic/                    [Phase 1, 7]
+src/domain      pure logic: types, text, vector (chunker, bm25, rrf, groundedness in later phases)
+src/ports       Embedder, VectorStore, LLMClient interfaces
+src/adapters    fake/ (done); voyage/, astra/, anthropic/ [Phase 7]
 src/services    Ingest, Retrieval, Ask, Budget                        [Phase 2-5]
 src/http        Express app, routes, middleware
 eval/           dataset + runner                                      [Phase 6]
@@ -49,7 +49,7 @@ docs/           design note, Claude Code usage, demo script           [Phase 8]
 ## Phase status
 
 - [x] Phase 0: Scaffold (config, logger, `/health`, tooling, docs skeleton)
-- [ ] Phase 1: Domain types and ports (+ fakes)
+- [x] Phase 1: Domain types and ports (+ fakes)
 - [ ] Phase 2: Ingestion and incremental indexing
 - [ ] Phase 3: Hybrid retrieval and tenant isolation
 - [ ] Phase 4: Ask endpoint, citations, refusal, injection defence
@@ -63,8 +63,17 @@ docs/           design note, Claude Code usage, demo script           [Phase 8]
 - ESM + NodeNext so output runs directly on Node; `.env` loaded via Node's `--env-file-if-exists` (no dotenv dependency).
 - `createApp()` factory so tests get isolated app instances.
 - Default store is in-memory so the demo works offline; `STORE=astra` switches to Astra (config validates its credentials).
+- `VectorStore.listChunks(tenantId, source?)` exists because BM25 (Phase 3) and incremental indexing (Phase 2) need a tenant's chunks. `upsert` also rejects chunks whose metadata tenant differs from the caller's (defence in depth).
 - Tenant identity will come from an `X-Tenant-Id` header (auth is out of scope for the problem statement).
+
+## Phase 1 summary (what exists)
+
+- `src/domain/types.ts`: TenantId, ChunkMetadata (tenantId, source, section, contentHash), Chunk, EmbeddedChunk, SearchHit.
+- `src/domain/text.ts` `tokenize` (shared by the fake embedder and later BM25); `src/domain/vector.ts` `cosineSimilarity`.
+- Ports: `Embedder` (dimensions, embed), `VectorStore` (upsert, search, listChunks, deleteChunks; tenantId always first), `LLMClient` (generate -> text + token usage).
+- Fakes: `FakeEmbedder` (feature hashing; `embeddedTextCount` for zero-embed-call tests), `InMemoryVectorStore` (one Map per tenant), `FakeLLM` (records `requests`).
+- `test/contracts/vectorStore.contract.ts`: reusable contract; Phase 7 runs it against Astra too.
 
 ## Next
 
-Phase 1: domain types, `Embedder` / `VectorStore` / `LLMClient` ports, `FakeEmbedder`, `InMemoryVectorStore`, `FakeLLM`, with contract tests.
+Phase 2: heading-based chunker with overlap, content hashing, `IngestService`, `POST /tenants/:tenantId/documents`, incremental indexing (unchanged doc => zero embed calls).

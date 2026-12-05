@@ -2,7 +2,7 @@
 
 Multi-tenant RAG service: customers upload documentation, ask questions, and get answers with citations. One tenant's data is never visible to another.
 
-> Status: **Phase 0 (scaffold) complete.** This README grows with each phase and is finalised in Phase 8.
+> Status: **Phase 1 (domain types, ports, offline fakes) complete.** This README grows with each phase and is finalised in Phase 8.
 
 ## Quick start
 

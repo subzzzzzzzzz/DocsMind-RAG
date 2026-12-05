@@ -32,3 +32,17 @@ describe('loadConfig', () => {
     expect(config.STORE).toBe('astra');
   });
 });
+
+describe('loadConfig chunk settings', () => {
+  it('has chunk defaults', () => {
+    const config = loadConfig({});
+    expect(config.CHUNK_MAX_CHARS).toBe(1000);
+    expect(config.CHUNK_OVERLAP_CHARS).toBe(200);
+  });
+
+  it('rejects an overlap that is not smaller than the chunk size', () => {
+    expect(() => loadConfig({ CHUNK_MAX_CHARS: '300', CHUNK_OVERLAP_CHARS: '300' })).toThrow(
+      /CHUNK_OVERLAP_CHARS/,
+    );
+  });
+});

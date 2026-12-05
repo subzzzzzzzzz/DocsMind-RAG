@@ -21,10 +21,16 @@ const envSchema = z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
     STORE: z.enum(['memory', 'astra']).default('memory'),
+    CHUNK_MAX_CHARS: z.coerce.number().int().min(100).default(1000),
+    CHUNK_OVERLAP_CHARS: z.coerce.number().int().min(0).default(200),
     ASTRA_DB_API_ENDPOINT: optionalString,
     ASTRA_DB_APPLICATION_TOKEN: optionalString,
     VOYAGE_API_KEY: optionalString,
     ANTHROPIC_API_KEY: optionalString,
+  })
+  .refine((env) => env.CHUNK_OVERLAP_CHARS < env.CHUNK_MAX_CHARS, {
+    message: 'CHUNK_OVERLAP_CHARS must be smaller than CHUNK_MAX_CHARS',
+    path: ['CHUNK_OVERLAP_CHARS'],
   })
   .refine(
     (env) => env.STORE !== 'astra' || (env.ASTRA_DB_API_ENDPOINT && env.ASTRA_DB_APPLICATION_TOKEN),

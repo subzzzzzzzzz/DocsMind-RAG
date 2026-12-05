@@ -4,7 +4,7 @@
  * It records every request it receives, so tests can assert exactly what was
  * sent to the model (for example, that no other tenant's text is in the prompt).
  */
-import type { LLMClient, LLMRequest, LLMResponse } from '../../ports/llmClient.js';
+import type { LLMClient, LLMRequest, LLMResponse } from '../../ports/llmClient.ts';
 
 /** Computes the reply text from a request. */
 export type FakeResponder = (request: LLMRequest) => string;

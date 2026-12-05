@@ -22,7 +22,7 @@ External services (all behind interfaces with offline fakes): Astra DB (vector s
 
 1. Cover every problem-statement item. One phase at a time; stop after each phase for review.
 2. No over-engineering, no stretch items (no reranking, MCP, streaming, caching), no invented features.
-3. Strict TypeScript, no `any`. Every file has a header comment; every exported function/class/type has TSDoc. Non-obvious logic gets a "why" comment. Imports use `.js` extensions (NodeNext).
+3. Strict TypeScript, no `any`. Every file has a header comment; every exported function/class/type has TSDoc. Non-obvious logic gets a "why" comment. Relative imports use `.ts` extensions (`allowImportingTsExtensions` + `rewriteRelativeImportExtensions`; `tsc` rewrites them to `.js` in `dist/`).
 4. Tenant id is the required first argument of every store/service method. Isolation is enforced in the retrieval filter, never in the prompt.
 5. Never log secrets or document text. Config only from validated env vars. Never commit `.env`.
 6. Verify third-party SDK APIs against official docs before using them (Phase 7); do not guess.
@@ -60,7 +60,7 @@ docs/           design note, Claude Code usage, demo script           [Phase 8]
 
 ## Decisions
 
-- ESM + NodeNext so output runs directly on Node; `.env` loaded via Node's `--env-file-if-exists` (no dotenv dependency).
+- ESM + NodeNext so output runs directly on Node; source imports use `.ts` extensions and the build rewrites them to `.js`; `.env` loaded via Node's `--env-file-if-exists` (no dotenv dependency).
 - `createApp()` factory so tests get isolated app instances.
 - Default store is in-memory so the demo works offline; `STORE=astra` switches to Astra (config validates its credentials).
 - `VectorStore.listChunks(tenantId, source?)` exists because BM25 (Phase 3) and incremental indexing (Phase 2) need a tenant's chunks. `upsert` also rejects chunks whose metadata tenant differs from the caller's (defence in depth).

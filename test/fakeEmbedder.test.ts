@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FakeEmbedder } from '../src/adapters/fake/fakeEmbedder.js';
-import { cosineSimilarity } from '../src/domain/vector.js';
+import { FakeEmbedder } from '../src/adapters/fake/fakeEmbedder.ts';
+import { cosineSimilarity } from '../src/domain/vector.ts';
 
 describe('FakeEmbedder', () => {
   it('is deterministic: same text gives the same vector', async () => {

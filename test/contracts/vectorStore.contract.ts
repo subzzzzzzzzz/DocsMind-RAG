@@ -5,8 +5,8 @@
  * tests against `AstraVectorStore`, proving both behave identically.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Chunk, EmbeddedChunk } from '../../src/domain/types.js';
-import type { VectorStore } from '../../src/ports/vectorStore.js';
+import type { Chunk, EmbeddedChunk } from '../../src/domain/types.ts';
+import type { VectorStore } from '../../src/ports/vectorStore.ts';
 
 /** Builds a chunk owned by `tenantId` for tests. */
 function makeChunk(tenantId: string, id: string, source = 'doc.md'): Chunk {

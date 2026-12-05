@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FakeLLM } from '../src/adapters/fake/fakeLLM.js';
+import { FakeLLM } from '../src/adapters/fake/fakeLLM.ts';
 
 describe('FakeLLM', () => {
   it('records every request it receives', async () => {

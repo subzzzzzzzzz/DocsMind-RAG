@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { tokenize } from '../src/domain/text.js';
-import { cosineSimilarity } from '../src/domain/vector.js';
+import { tokenize } from '../src/domain/text.ts';
+import { cosineSimilarity } from '../src/domain/vector.ts';
 
 describe('tokenize', () => {
   it('lowercases and splits on punctuation and markdown symbols', () => {

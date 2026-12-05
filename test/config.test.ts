@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadConfig } from '../src/config/env.js';
+import { loadConfig } from '../src/config/env.ts';
 
 describe('loadConfig', () => {
   it('applies defaults when no variables are set', () => {

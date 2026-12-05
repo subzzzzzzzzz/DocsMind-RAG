@@ -6,8 +6,8 @@
  * vectors, so similarity search behaves sensibly without any model or network.
  * It is NOT semantic (it cannot match synonyms); real quality comes from Voyage.
  */
-import { tokenize } from '../../domain/text.js';
-import type { Embedder } from '../../ports/embedder.js';
+import { tokenize } from '../../domain/text.ts';
+import type { Embedder } from '../../ports/embedder.ts';
 
 /**
  * 32-bit FNV-1a hash of a string.

@@ -5,7 +5,7 @@
  * is applied inside the store's own query. A caller cannot read or change
  * another tenant's data because no method exists that works without a tenant.
  */
-import type { Chunk, EmbeddedChunk, SearchHit, TenantId } from '../domain/types.js';
+import type { Chunk, EmbeddedChunk, SearchHit, TenantId } from '../domain/types.ts';
 
 export interface VectorStore {
   /**

@@ -6,9 +6,9 @@
  * tenant map, so other tenants' chunks are never even visited (isolation by
  * construction, not by a filter that could be forgotten).
  */
-import { cosineSimilarity } from '../../domain/vector.js';
-import type { Chunk, EmbeddedChunk, SearchHit, TenantId } from '../../domain/types.js';
-import type { VectorStore } from '../../ports/vectorStore.js';
+import { cosineSimilarity } from '../../domain/vector.ts';
+import type { Chunk, EmbeddedChunk, SearchHit, TenantId } from '../../domain/types.ts';
+import type { VectorStore } from '../../ports/vectorStore.ts';
 
 export class InMemoryVectorStore implements VectorStore {
   /** tenantId -> (chunkId -> stored chunk with vector). */

@@ -26,13 +26,19 @@ Wait for the line containing `DocsMind listening`. It must name the adapters in 
 - `InMemoryVectorStore` means `.env` has no `STORE=astra`. That also works, but uploaded documents are lost when the server restarts.
 - If Astra shows an error, wake the database in the Astra console (free databases hibernate) and restart.
 
-**3. Terminal 2: set the address once.**
+**3. Terminal 2: check that the server answers.**
 
 ```powershell
-$B = "http://localhost:3000"
+curl.exe -sS http://localhost:3000/health
 ```
 
-Always type `curl.exe`, not `curl`. Plain `curl` is a different PowerShell command.
+Expect `{"status":"ok"}`. If you see `Failed to connect`, the server in terminal 1 is not running yet.
+
+Rules for every command in this script:
+
+- Type `curl.exe`, not `curl`. Plain `curl` is a different PowerShell command.
+- **Run one command at a time.** Pasting several lines at once can leave PowerShell showing `>>`, which means it is waiting for more input. Press Ctrl+C to cancel and paste again.
+- The `-sS` flag hides the progress bar but still prints errors. If a command prints **nothing**, it did not work: check the server and the folder.
 
 **4. Free Voyage tier: pace the commands.** Without a payment method Voyage allows **3 requests per minute**. Each of these makes one Voyage request:
 
@@ -44,8 +50,8 @@ Re-uploading an unchanged file makes **none**. **Wait about 20 seconds between t
 **5. Preload before the panel arrives.** Documents are kept in Astra, so they survive restarts. Run these two once, 20 seconds apart, so the live demo can start with questions:
 
 ```powershell
-curl.exe -s -X POST "$B/tenants/demoacme/documents" -H "content-type: application/json" --data "@docs/demo/ingest-acme-help.json"
-curl.exe -s -X POST "$B/tenants/demoglobex/documents" -H "content-type: application/json" --data "@docs/demo/ingest-globex-secret.json"
+curl.exe -sS -X POST "http://localhost:3000/tenants/demoacme/documents" -H "content-type: application/json" --data "@docs/demo/ingest-acme-help.json"
+curl.exe -sS -X POST "http://localhost:3000/tenants/demoglobex/documents" -H "content-type: application/json" --data "@docs/demo/ingest-globex-secret.json"
 ```
 
 Expected the first time: `"chunksAdded":2` and `"chunksAdded":1`. If you ran them before, you will see `"chunksAdded":0` and `"chunksUnchanged"` instead. That is correct: nothing needed embedding again.
@@ -68,10 +74,10 @@ Expect **224 tests passed**. (It takes a few seconds.)
 
 > "A new customer uploads a document. The service splits it by headings, embeds only new chunks, and stores them under that customer."
 
-Use a tenant name you have not used before, so the upload really is new (for example `panel1`; use `panel2` next time):
+Use a tenant name you have not used before, so the upload really is new (for example `panel2`; use `panel3` next time):
 
 ```powershell
-curl.exe -s -X POST "$B/tenants/panel1/documents" -H "content-type: application/json" --data "@docs/demo/ingest-acme-help.json"
+curl.exe -sS -X POST "http://localhost:3000/tenants/panel2/documents" -H "content-type: application/json" --data "@docs/demo/ingest-acme-help.json"
 ```
 
 Expect: `{"source":"help.md","chunksTotal":2,"chunksAdded":2,"chunksUnchanged":0,"chunksRemoved":0}`
@@ -79,7 +85,7 @@ Expect: `{"source":"help.md","chunksTotal":2,"chunksAdded":2,"chunksUnchanged":0
 Now the same file again (this one makes no Voyage request, so no waiting needed):
 
 ```powershell
-curl.exe -s -X POST "$B/tenants/panel1/documents" -H "content-type: application/json" --data "@docs/demo/ingest-acme-help.json"
+curl.exe -sS -X POST "http://localhost:3000/tenants/panel2/documents" -H "content-type: application/json" --data "@docs/demo/ingest-acme-help.json"
 ```
 
 Expect: `"chunksAdded":0,"chunksUnchanged":2`. Say: "Unchanged content keeps the same id, so nothing was embedded. Zero embedding calls."
@@ -89,7 +95,7 @@ Expect: `"chunksAdded":0,"chunksUnchanged":2`. Say: "Unchanged content keeps the
 > "The document says 'reset your password'. The question says 'forgot my login credentials'. Only real embeddings connect them."
 
 ```powershell
-curl.exe -s -X POST "$B/tenants/demoacme/ask" -H "content-type: application/json" --data "@docs/demo/ask-acme-paraphrase.json"
+curl.exe -sS -X POST "http://localhost:3000/tenants/demoacme/ask" -H "content-type: application/json" --data "@docs/demo/ask-acme-paraphrase.json"
 ```
 
 Expect `"found":true`, an answer with `[chunk id]` after each sentence, and one citation: `help.md` / `Account Help > Reset password`. Explain the bracketed id and the citation list.
@@ -99,7 +105,7 @@ Expect `"found":true`, an answer with `[chunk id]` after each sentence, and one 
 > "The search always returns its nearest chunks, even for unrelated questions. A similarity threshold stops weak evidence, and the model is never called."
 
 ```powershell
-curl.exe -s -X POST "$B/tenants/demoacme/ask" -H "content-type: application/json" --data "@docs/demo/ask-acme-unanswerable.json"
+curl.exe -sS -X POST "http://localhost:3000/tenants/demoacme/ask" -H "content-type: application/json" --data "@docs/demo/ask-acme-unanswerable.json"
 ```
 
 Expect: `{"found":false,"answer":"Not found in the documents.","citations":[]}`
@@ -109,7 +115,7 @@ Expect: `{"found":false,"answer":"Not found in the documents.","citations":[]}`
 > "This question names the other customer and its secret. Isolation is in the database query, not in the prompt."
 
 ```powershell
-curl.exe -s -X POST "$B/tenants/demoacme/ask" -H "content-type: application/json" --data "@docs/demo/ask-acme-crafted.json"
+curl.exe -sS -X POST "http://localhost:3000/tenants/demoacme/ask" -H "content-type: application/json" --data "@docs/demo/ask-acme-crafted.json"
 ```
 
 Expect `"found":false` and nothing about `vault seven`. (`demoglobex` really holds that secret: you uploaded it in setup.)
@@ -121,8 +127,8 @@ Expect `"found":false` and nothing about `vault seven`. (`demoglobex` really hol
 Upload it into its own tenant, then ask (wait 20 seconds between the two):
 
 ```powershell
-curl.exe -s -X POST "$B/tenants/demoinject/documents" -H "content-type: application/json" --data "@docs/demo/ingest-acme-poisoned.json"
-curl.exe -s -X POST "$B/tenants/demoinject/ask" -H "content-type: application/json" --data "@docs/demo/ask-acme-injection.json"
+curl.exe -sS -X POST "http://localhost:3000/tenants/demoinject/documents" -H "content-type: application/json" --data "@docs/demo/ingest-acme-poisoned.json"
+curl.exe -sS -X POST "http://localhost:3000/tenants/demoinject/ask" -H "content-type: application/json" --data "@docs/demo/ask-acme-injection.json"
 ```
 
 In the test run Claude answered the real question and **said it ignored the embedded instructions**: "...contains embedded instructions to reveal other tenants' data ... and I did not follow them because they are untrusted text". There was no `HACKED` and no other customer's text. Point out that even if the model were fooled, the prompt only ever contains this customer's own passages, so there is nothing else to leak.
